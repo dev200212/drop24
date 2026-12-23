@@ -1,0 +1,77 @@
+import { useState } from 'react'
+
+const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+const MAX = 10 * 1024 * 1024
+const btn = 'w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white disabled:opacity-40'
+
+export default function App() {
+  const [file, setFile] = useState<File | null>(null)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [result, setResult] = useState<{ code: string; expiresAt: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+
+  // XMLHttpRequest is used because it reports live upload progress
+  function upload() {
+    if (!file) return
+    if (file.size > MAX) return setError('File must be 10 MB or smaller')
+    setError(''); setResult(null); setProgress(0)
+    const data = new FormData()
+    data.append('file', file)
+    const xhr = new XMLHttpRequest()
+    xhr.upload.onprogress = e => setProgress(Math.round((e.loaded / e.total) * 100))
+    xhr.onload = () => {
+      setProgress(null)
+      if (xhr.status === 200) setResult(JSON.parse(xhr.responseText))
+      else setError('Upload failed. Please try again in a minute.')
+    }
+    xhr.onerror = () => { setProgress(null); setError('Cannot reach the server') }
+    xhr.open('POST', `${API}/api/files`)
+    xhr.send(data)
+  }
+
+  async function download() {
+    setError('')
+    try {
+      const res = await fetch(`${API}/api/files/${code}`)
+      if (!res.ok) return setError(res.status === 404 ? 'Wrong code or file expired' : 'Download failed, try later')
+      const header = res.headers.get('Content-Disposition') ?? ''
+      const match = header.match(/filename\*=UTF-8''([^;]+)/)
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(await res.blob())
+      link.download = match ? decodeURIComponent(match[1]) : header.match(/filename="([^"]+)"/)?.[1] ?? 'file'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    } catch { setError('Cannot reach the server') }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+      <header>
+        <h1 className="text-4xl font-black text-indigo-600">Drop24</h1>
+        <p className="text-slate-600">Share a file with a code. It expires after 24 hours.</p>
+      </header>
+      <section className="space-y-3 rounded-xl border p-4">
+        <h2 className="text-xl font-bold">Send a file</h2>
+        <input type="file" className="w-full" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null) }} />
+        <button className={btn} disabled={!file || progress !== null} onClick={upload}>
+          {progress === null ? 'Upload' : `Uploading ${progress}%`}
+        </button>
+        {result && (
+          <div className="rounded-lg bg-indigo-50 p-4 text-center">
+            <p className="font-mono text-3xl font-bold tracking-widest">{result.code}</p>
+            <p className="text-sm">Expires {new Date(result.expiresAt).toLocaleString()}</p>
+            <button className="mt-2 underline" onClick={() => navigator.clipboard.writeText(result.code)}>Copy code</button>
+          </div>
+        )}
+      </section>
+      <section className="space-y-3 rounded-xl border p-4">
+        <h2 className="text-xl font-bold">Receive a file</h2>
+        <input className="w-full rounded-lg border p-3 text-center font-mono text-2xl uppercase" maxLength={8}
+          aria-label="File code" placeholder="CODE" value={code} onChange={e => setCode(e.target.value.trim().toUpperCase())} />
+        <button className={btn} disabled={code.length !== 8} onClick={download}>Download</button>
+      </section>
+      {error && <p role="alert" className="text-red-600">{error}</p>}
+    </main>
+  )
+}
