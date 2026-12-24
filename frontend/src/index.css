@@ -1,1 +1,6 @@
 @import "tailwindcss";
+.dark { color-scheme: dark; background: #000000; color: #f1f5f9; }
+.dark .bg-indigo-50 { background-color: #070716; }
+.dark .hover\:bg-indigo-100:hover { background-color: #11006f; }
+.dark .text-indigo-600 { color: #a5b4fc; }
+.dark .text-slate-600 { color: #cbd5e1; }

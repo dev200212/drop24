@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zipSync } from 'fflate'
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 const MAX = 10 * 1024 * 1024
@@ -13,6 +13,14 @@ export default function App() {
   const [copied, setCopied] = useState(false)
   const [count, setCount] = useState(0)
   const [downloaded, setDownloaded] = useState<number | null>(null)
+  const [dark, setDark] = useState(() => {
+  try { return localStorage.getItem('theme') === 'dark' } catch { return false }
+})
+
+useEffect(() => {
+  document.documentElement.classList.toggle('dark', dark)
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* storage blocked */ }
+}, [dark])
 
   // XMLHttpRequest is used because it reports live upload progress
   function upload() {
@@ -95,6 +103,9 @@ async function pick(list: File[]) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
+      <button className="self-end rounded-full border px-4 py-2 text-sm" onClick={() => setDark(!dark)}>
+  {dark ? '☀️ Light' : '🌙 Dark'}
+</button>
       <header>
         <h1 className="text-4xl font-black text-indigo-600">Drop24</h1>
         <p className="text-slate-600">Share a file with a code. It expires after 24 hours.</p>
