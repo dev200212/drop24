@@ -22,6 +22,14 @@ useEffect(() => {
   try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* storage blocked */ }
 }, [dark])
 
+const [server, setServer] = useState<'waking' | 'live' | 'offline'>('waking')
+
+useEffect(() => {
+  fetch(`${API}/api/files/ping`)
+    .then(res => setServer(res.status < 500 ? 'live' : 'offline'))
+    .catch(() => setServer('offline'))
+}, [])
+
   // XMLHttpRequest is used because it reports live upload progress
   function upload() {
     if (!file) return
@@ -109,6 +117,13 @@ async function pick(list: File[]) {
       <header>
         <h1 className="text-4xl font-black text-indigo-600">Drop24</h1>
         <p className="text-slate-600">Share a file with a code. It expires after 24 hours.</p>
+        <div className="mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm">
+  <span className="relative flex h-2.5 w-2.5">
+    <span className={`absolute h-full w-full animate-ping rounded-full opacity-60 [animation-duration:2s] ${server === 'live' ? 'bg-green-500' : server === 'waking' ? 'bg-yellow-500' : 'bg-red-500'}`} />
+    <span className={`relative h-2.5 w-2.5 rounded-full ${server === 'live' ? 'bg-green-500' : server === 'waking' ? 'bg-yellow-500' : 'bg-red-500'}`} />
+  </span>
+  {server === 'live' ? 'Live' : server === 'waking' ? 'Waking up…' : 'Offline'}
+</div>
       </header>
       <section className="space-y-3 rounded-xl border p-4">
         <h2 className="text-xl font-bold">Send a file</h2>
