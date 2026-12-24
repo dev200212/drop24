@@ -111,7 +111,10 @@ async function pick(list: File[]) {
   </span>
 </label>
         <button className={btn} disabled={!file || progress !== null} onClick={upload}>
-          {progress === null ? 'Upload' : `Uploading ${progress}%`}
+          {progress === null ? 'Upload'
+  : progress === 0 ? 'Connecting… may take a minute'
+  : progress === 100 ? 'Saving your file…'
+  : `Uploading ${progress}%`}
         </button>
         {result && (
           <div className="rounded-lg bg-indigo-50 p-4 text-center">
