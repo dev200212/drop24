@@ -10,6 +10,7 @@ export default function App() {
   const [result, setResult] = useState<{ code: string; expiresAt: string } | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   // XMLHttpRequest is used because it reports live upload progress
   function upload() {
@@ -44,6 +45,15 @@ export default function App() {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     } catch { setError('Cannot reach the server') }
   }
+  async function copyCode(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  } catch {
+    setError('Could not copy. Please select the code and copy it.')
+  }
+}
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
@@ -69,7 +79,15 @@ export default function App() {
           <div className="rounded-lg bg-indigo-50 p-4 text-center">
             <p className="font-mono text-3xl font-bold tracking-widest">{result.code}</p>
             <p className="text-sm">Expires {new Date(result.expiresAt).toLocaleString()}</p>
-            <button className="mt-2 underline" onClick={() => navigator.clipboard.writeText(result.code)}>Copy code</button>
+            <button
+  className={`mt-3 w-full rounded-lg py-3 font-semibold text-white ${copied ? 'bg-green-600' : 'bg-indigo-600'}`}
+  onClick={() => copyCode(result.code)}
+>
+  {copied ? '✓ Copied!' : '📋 Copy code'}
+</button>
+<p role="status" className="mt-1 h-5 text-sm font-semibold text-green-700">
+  {copied ? 'Code copied. Now share it!' : ''}
+</p>
           </div>
         )}
       </section>
