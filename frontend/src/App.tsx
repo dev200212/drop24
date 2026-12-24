@@ -12,6 +12,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [count, setCount] = useState(0)
+  const [downloaded, setDownloaded] = useState<number | null>(null)
 
   // XMLHttpRequest is used because it reports live upload progress
   function upload() {
@@ -33,19 +34,36 @@ export default function App() {
   }
 
   async function download() {
-    setError('')
-    try {
-      const res = await fetch(`${API}/api/files/${code}`)
-      if (!res.ok) return setError(res.status === 404 ? 'Wrong code or file expired' : 'Download failed, try later')
-      const header = res.headers.get('Content-Disposition') ?? ''
-      const match = header.match(/filename\*=UTF-8''([^;]+)/)
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(await res.blob())
-      link.download = match ? decodeURIComponent(match[1]) : header.match(/filename="([^"]+)"/)?.[1] ?? 'file'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-    } catch { setError('Cannot reach the server') }
+  setError(''); setDownloaded(0)
+  try {
+    const res = await fetch(`${API}/api/files/${code}`)
+    if (!res.ok) return setError(res.status === 404 ? 'Wrong code or file expired' : 'Download failed, try later')
+
+    const total = Number(res.headers.get('Content-Length'))
+    const reader = res.body!.getReader()
+    const chunks: BlobPart[] = []
+    let received = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value as BlobPart)
+      received += value.length
+      if (total) setDownloaded(Math.min(100, Math.round((received / total) * 100)))
+    }
+
+    const header = res.headers.get('Content-Disposition') ?? ''
+    const match = header.match(/filename\*=UTF-8''([^;]+)/)
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob(chunks))
+    link.download = match ? decodeURIComponent(match[1]) : header.match(/filename="([^"]+)"/)?.[1] ?? 'file'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  } catch {
+    setError('Cannot reach the server')
+  } finally {
+    setDownloaded(null)
   }
+}
   async function copyCode(text: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -115,7 +133,24 @@ async function pick(list: File[]) {
         <h2 className="text-xl font-bold">Receive a file</h2>
         <input className="w-full rounded-lg border p-3 text-center font-mono text-2xl uppercase" maxLength={8}
           aria-label="File code" placeholder="CODE" value={code} onChange={e => setCode(e.target.value.trim().toUpperCase())} />
-        <button className={btn} disabled={code.length !== 8} onClick={download}>Download</button>
+        <button
+  className="relative w-full overflow-hidden rounded-lg bg-indigo-600 py-3 font-semibold text-white disabled:opacity-40 aria-busy:cursor-wait aria-busy:opacity-100"
+  disabled={code.length !== 8 || downloaded !== null}
+  aria-busy={downloaded !== null}
+  onClick={download}
+>
+  {downloaded !== null && (
+    <span className="absolute inset-y-0 left-0 bg-green-600 transition-all" style={{ width: `${downloaded}%` }} />
+  )}
+  <span className="relative">
+    {downloaded === null ? 'Download' : (
+      <>
+        <span className="mr-2 inline-block animate-bounce">⬇</span>
+        {downloaded === 0 ? 'Getting your file…' : `Downloading ${downloaded}%`}
+      </>
+    )}
+  </span>
+</button>
       </section>
       {error && <p role="alert" className="text-red-600">{error}</p>}
       <footer className="mt-auto pt-6 text-center text-sm text-slate-500">
