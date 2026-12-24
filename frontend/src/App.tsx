@@ -53,7 +53,15 @@ export default function App() {
       </header>
       <section className="space-y-3 rounded-xl border p-4">
         <h2 className="text-xl font-bold">Send a file</h2>
-        <input type="file" className="w-full" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null) }} />
+        <label className="block cursor-pointer rounded-lg border-2 border-dashed border-indigo-400 bg-indigo-50 p-6 text-center hover:bg-indigo-100 focus-within:ring-2 focus-within:ring-indigo-600">
+  <input type="file" className="sr-only" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null); setError('') }} />
+  <span className="block break-all font-semibold text-indigo-600">
+    {file ? file.name : '📁 Tap here to choose a file'}
+  </span>
+  <span className="block text-sm text-slate-600">
+    {file ? 'Tap to change file' : 'Max size 10 MB'}
+  </span>
+</label>
         <button className={btn} disabled={!file || progress !== null} onClick={upload}>
           {progress === null ? 'Upload' : `Uploading ${progress}%`}
         </button>
@@ -72,6 +80,9 @@ export default function App() {
         <button className={btn} disabled={code.length !== 8} onClick={download}>Download</button>
       </section>
       {error && <p role="alert" className="text-red-600">{error}</p>}
+      <footer className="mt-auto pt-6 text-center text-sm text-slate-500">
+  Developed by Dev
+</footer>
     </main>
   )
 }
