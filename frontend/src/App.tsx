@@ -153,6 +153,14 @@ async function pick(list: File[]) {
 </button>
       </section>
       {error && <p role="alert" className="text-red-600">{error}</p>}
+      <details className="rounded-xl border p-4 text-center">
+  <summary className="cursor-pointer font-semibold text-indigo-600">☕ Support the developer</summary>
+  <img src="/upi-qr.png" alt="UPI QR code to support the developer" className="mx-auto mt-3 w-48" />
+  <p className="mt-2 text-sm text-slate-600">Scan with any UPI app</p>
+  <a className="mt-2 hidden underline pointer-coarse:inline-block" href="upi://pay?pa=devsingh00@ptyes&pn=Dev&cu=INR">
+    On your phone? Tap to pay
+  </a>
+</details>
       <footer className="mt-auto pt-6 text-center text-sm text-slate-500">
   Developed by Dev
 </footer>
