@@ -1,5 +1,5 @@
 import { useState } from 'react'
-
+import { zipSync } from 'fflate'
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 const MAX = 10 * 1024 * 1024
 const btn = 'w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white disabled:opacity-40'
@@ -11,6 +11,7 @@ export default function App() {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [count, setCount] = useState(0)
 
   // XMLHttpRequest is used because it reports live upload progress
   function upload() {
@@ -55,6 +56,25 @@ export default function App() {
   }
 }
 
+
+async function pick(list: File[]) {
+  setResult(null); setError(''); setFile(null); setCount(list.length)
+  if (list.length <= 1) return setFile(list[0] ?? null)
+  if (list.reduce((sum, f) => sum + f.size, 0) > MAX)
+    return setError('All files together must be 10 MB or smaller')
+  try {
+    const entries: Record<string, Uint8Array> = {}
+    for (const [i, f] of list.entries()) {
+      const name = entries[f.name] ? `${i + 1}-${f.name}` : f.name
+      entries[name] = new Uint8Array(await f.arrayBuffer())
+    }
+    const zipped = new Uint8Array(zipSync(entries, { level: 0 }))
+    setFile(new File([zipped], 'drop24-files.zip', { type: 'application/zip' }))
+  } catch {
+    setError('Could not read the files. Please choose them again.')
+  }
+}
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-6">
       <header>
@@ -64,9 +84,9 @@ export default function App() {
       <section className="space-y-3 rounded-xl border p-4">
         <h2 className="text-xl font-bold">Send a file</h2>
         <label className="block cursor-pointer rounded-lg border-2 border-dashed border-indigo-400 bg-indigo-50 p-6 text-center hover:bg-indigo-100 focus-within:ring-2 focus-within:ring-indigo-600">
-  <input type="file" className="sr-only" onChange={e => { setFile(e.target.files?.[0] ?? null); setResult(null); setError('') }} />
+  <input type="file" multiple className="sr-only" onChange={e => pick(Array.from(e.target.files ?? []))} />
   <span className="block break-all font-semibold text-indigo-600">
-    {file ? file.name : '📁 Tap here to choose a file'}
+    {file ? (count > 1 ? `${count} files selected` : file.name) : '📁 Tap here to choose files'}
   </span>
   <span className="block text-sm text-slate-600">
     {file ? 'Tap to change file' : 'Max size 10 MB'}
